@@ -18,7 +18,7 @@ namespace NativeFileDialogSharp
             try
             {
                 // we call a function that does nothing just to test if we can load it properly
-                NativeFileDialogSharp.Native.NativeFunctions.NFD_Dummy();
+                NativeFunctions.NFD_Dummy();
                 return false;
             }
             catch
@@ -26,7 +26,7 @@ namespace NativeFileDialogSharp
                 // a call to a default library failed, let's attempt the other one
                 try
                 {
-                    NativeFileDialogSharp.Native.NativeFunctions32.NFD_Dummy();
+                    NativeFunctions32.NFD_Dummy();
                     return true;
                 }
                 catch
@@ -77,15 +77,14 @@ namespace NativeFileDialogSharp
             {
                 string path = null;
                 string errorMessage = null;
-                IntPtr outPathIntPtr;
-                var result = need32bit 
-                    ? NativeFunctions32.NFD_OpenDialog(filterListNts, defaultPathNts, out outPathIntPtr)
+                var result = need32bit
+                    ? NativeFunctions32.NFD_OpenDialog(filterListNts, defaultPathNts, out nint outPathIntPtr)
                     : NativeFunctions.NFD_OpenDialog(filterListNts, defaultPathNts, out outPathIntPtr);
-                if (result == nfdresult_t.NFD_ERROR)
+                if (result == Nfdresult_t.NFD_ERROR)
                 {
                     errorMessage = FromUtf8(NativeFunctions.NFD_GetError());
                 }
-                else if (result == nfdresult_t.NFD_OKAY)
+                else if (result == Nfdresult_t.NFD_OKAY)
                 {
                     var outPathNts = (byte*)outPathIntPtr.ToPointer();
                     path = FromUtf8(outPathNts);
@@ -107,11 +106,11 @@ namespace NativeFileDialogSharp
                 var result = need32bit 
                     ? NativeFunctions32.NFD_SaveDialog(filterListNts, defaultPathNts, out outPathIntPtr) 
                     : NativeFunctions.NFD_SaveDialog(filterListNts, defaultPathNts, out outPathIntPtr);
-                if (result == nfdresult_t.NFD_ERROR)
+                if (result == Nfdresult_t.NFD_ERROR)
                 {
                     errorMessage = FromUtf8(NativeFunctions.NFD_GetError());
                 }
-                else if (result == nfdresult_t.NFD_OKAY)
+                else if (result == Nfdresult_t.NFD_OKAY)
                 {
                     var outPathNts = (byte*)outPathIntPtr.ToPointer();
                     path = FromUtf8(outPathNts);
@@ -132,11 +131,11 @@ namespace NativeFileDialogSharp
                 var result = need32bit
                     ? NativeFunctions32.NFD_PickFolder(defaultPathNts, out outPathIntPtr)
                     : NativeFunctions.NFD_PickFolder(defaultPathNts, out outPathIntPtr);
-                if (result == nfdresult_t.NFD_ERROR)
+                if (result == Nfdresult_t.NFD_ERROR)
                 {
                     errorMessage = FromUtf8(NativeFunctions.NFD_GetError());
                 }
-                else if (result == nfdresult_t.NFD_OKAY)
+                else if (result == Nfdresult_t.NFD_OKAY)
                 {
                     var outPathNts = (byte*)outPathIntPtr.ToPointer();
                     path = FromUtf8(outPathNts);
@@ -158,20 +157,20 @@ namespace NativeFileDialogSharp
                 var result = need32bit
                     ? NativeFunctions32.NFD_OpenDialogMultiple(filterListNts, defaultPathNts, &pathSet)
                     : NativeFunctions.NFD_OpenDialogMultiple(filterListNts, defaultPathNts, &pathSet);
-                if (result == nfdresult_t.NFD_ERROR)
+                if (result == Nfdresult_t.NFD_ERROR)
                 {
                     errorMessage = FromUtf8(NativeFunctions.NFD_GetError());
                 }
-                else if (result == nfdresult_t.NFD_OKAY)
+                else if (result == Nfdresult_t.NFD_OKAY)
                 {
-                    var pathCount = (int)NativeFunctions.NFD_PathSet_GetCount(&pathSet).ToUInt32();
+                    var pathCount = (int)NativeFunctions.NFDPathSetGetCount(&pathSet).ToUInt32();
                     paths = new List<string>(pathCount);
                     for (int i = 0; i < pathCount; i++)
                     {
-                        paths.Add(FromUtf8(NativeFunctions.NFD_PathSet_GetPath(&pathSet, new UIntPtr((uint)i))));
+                        paths.Add(FromUtf8(NativeFunctions.NFDPathSetGetPath(&pathSet, new UIntPtr((uint)i))));
                     }
 
-                    NativeFunctions.NFD_PathSet_Free(&pathSet);
+                    NativeFunctions.NFDPathSetFree(&pathSet);
                 }
 
                 return new DialogResult(result, null, paths, errorMessage);
@@ -181,21 +180,21 @@ namespace NativeFileDialogSharp
 
     public class DialogResult
     {
-        private readonly nfdresult_t result;
+        private readonly Nfdresult_t result;
 
         public string Path { get; }
 
         public IReadOnlyList<string> Paths { get; }
 
-        public bool IsError => result == nfdresult_t.NFD_ERROR;
+        public bool IsError => result == Nfdresult_t.NFD_ERROR;
 
         public string ErrorMessage { get; }
 
-        public bool IsCancelled => result == nfdresult_t.NFD_CANCEL;
+        public bool IsCancelled => result == Nfdresult_t.NFD_CANCEL;
 
-        public bool IsOk => result == nfdresult_t.NFD_OKAY;
+        public bool IsOk => result == Nfdresult_t.NFD_OKAY;
 
-        internal DialogResult(nfdresult_t result, string path, IReadOnlyList<string> paths, string errorMessage)
+        internal DialogResult(Nfdresult_t result, string path, IReadOnlyList<string> paths, string errorMessage)
         {
             this.result = result;
             Path = path;
